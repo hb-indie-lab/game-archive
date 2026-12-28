@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>내 게임</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; overflow: hidden; touch-action: none; }
+  canvas { display: block; position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ===== 1. 설정: 여기 숫자를 바꿔 보세요 =====
+const GAME_KEY = "my-game";   // 최고 점수 저장 이름 (게임마다 다르게)
+const TARGET_SIZE = 60;       // 목표물 크기
+const START_SPEED = 2;        // 처음 속도
+const TIME_LIMIT = 30;        // 한 판 시간(초)
+
+// ===== 2. 화면 크기 맞추기 =====
+// 휴대폰은 주소창 때문에 CSS의 100vh가 실제 보이는 높이보다 클 수 있어요.
+// 그래서 지금 보이는 크기(innerWidth, innerHeight)를 직접 읽어서 맞춥니다.
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+let W = 0, H = 0;               // 화면 크기 (게임 계산은 모두 이 값 기준)
+
+// ===== 3. 최고 점수 저장 (실패해도 게임은 계속) =====
+function loadBest() {
+  try { return Number(localStorage.getItem(GAME_KEY + "-best")) || 0; } catch (e) { return 0; }
+}
+function saveBest(v) {
+  try { localStorage.setItem(GAME_KEY + "-best", String(v)); } catch (e) { /* 저장 안 돼도 괜찮음 */ }
+}
+
+// ===== 4. 게임 상태 =====
+let state = "ready";          // ready → playing → over
+let score = 0;
+let best = loadBest();
+let timeLeft = TIME_LIMIT;
+let target = { x: 100, y: 100, dx: START_SPEED, dy: START_SPEED };
+
+function startGame() {
+  state = "playing";
+  score = 0;
+  timeLeft = TIME_LIMIT;
+  target = { x: W / 2, y: H / 2, dx: START_SPEED, dy: START_SPEED };
+}
+
+function resize() {
+  W = window.innerWidth;
+  H = window.innerHeight;
+  const dpr = window.devicePixelRatio || 1;   // 고해상도 화면에서 선명하게
+  canvas.style.width = W + "px";
+  canvas.style.height = H + "px";
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // 화면이 줄어들면 목표물을 화면 안으로 다시 넣기
+  const r = TARGET_SIZE / 2;
+  target.x = Math.min(Math.max(target.x, r), W - r);
+  target.y = Math.min(Math.max(target.y, r), H - r);
+}
+window.addEventListener("resize", resize);
+if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
+resize();
+
+// ===== 5. 입력: 마우스 클릭과 터치를 한 번에 처리 =====
+canvas.addEventListener("pointerdown", (e) => {
+  if (state !== "playing") { startGame(); return; }
+  const hit = Math.hypot(e.clientX - target.x, e.clientY - target.y) < TARGET_SIZE;
+  if (hit) {
+    score += 1;
+    target.dx *= 1.1;           // 맞힐수록 빨라짐
+    target.dy *= 1.1;
+  }
+});
+
+// ===== 6. 매 프레임 계산 =====
+let last = performance.now();
+function update(now) {
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  if (state === "playing") {
+    const r = TARGET_SIZE / 2;
+    target.x += target.dx * 60 * dt;
+    target.y += target.dy * 60 * dt;
+    // 벽에 닿으면 튕기기 (화면 밖으로 나가지 않게 위치도 고정)
+    if (target.x < r) { target.x = r; target.dx = Math.abs(target.dx); }
+    if (target.x > W - r) { target.x = W - r; target.dx = -Math.abs(target.dx); }
+    if (target.y < r) { target.y = r; target.dy = Math.abs(target.dy); }
+    if (target.y > H - r) { target.y = H - r; target.dy = -Math.abs(target.dy); }
+    timeLeft -= dt;
+    if (timeLeft <= 0) {
+      state = "over";
+      if (score > best) { best = score; saveBest(best); }
+    }
+  }
+  draw();
+  requestAnimationFrame(update);
+}
+
+// ===== 7. 그리기 =====
+function text(msg, y, size) {
+  ctx.fillStyle = "#fff";
+  ctx.font = size + "px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(msg, W / 2, y);
+}
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  if (state === "ready") {
+    text("움직이는 원을 눌러 보세요", H / 2 - 20, 28);
+    text("화면을 누르면 시작", H / 2 + 30, 20);
+    return;
+  }
+  ctx.fillStyle = "#4a7";
+  ctx.beginPath();
+  ctx.arc(target.x, target.y, TARGET_SIZE / 2, 0, Math.PI * 2);
+  ctx.fill();
+  text("점수 " + score + "   남은 시간 " + Math.ceil(Math.max(timeLeft, 0)), 40, 22);
+  if (state === "over") {
+    text("끝! 점수 " + score, H / 2 - 20, 32);
+    text("최고 점수 " + best + "  ·  눌러서 다시 하기", H / 2 + 30, 20);
+  }
+}
+
+requestAnimationFrame(update);
+</script>
+</body>
+</html>
