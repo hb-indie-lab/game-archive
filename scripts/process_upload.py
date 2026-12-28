@@ -7,9 +7,9 @@ ADR-005 1단계. 업로드된 코드는 실행하지 않고 파일로만 다룬�
   UPLOADS_DIR   업로드 zip 폴더               (기본 uploads)
   GAMES_DIR     게임 폴더                     (기본 games)
   GAMES_JSON    사이트 게임 목록 JSON          (기본 site/games.json)
-  MAX_FILE_MB   파일 하나 최대 크기 (압축 해제 후, MB)  (기본 20)
-  MAX_TOTAL_MB  게임 하나 전체 최대 크기 (압축 해제 후, MB) (기본 50)
-  MAX_FILES     게임 하나 최대 파일 수         (기본 300)
+  MAX_FILE_MB   파일 하나 최대 크기 (압축 해제 후, MB)  (기본 10)
+  MAX_TOTAL_MB  게임 하나 전체 최대 크기 (압축 해제 후, MB) (기본 20)
+  MAX_FILES     게임 하나 최대 파일 수         (기본 100)
 
 종료 코드: 0 = 성공(처리할 zip 없음 포함), 1 = 검증 실패
 """
@@ -30,9 +30,9 @@ UPLOADS_DIR = Path(os.environ.get("UPLOADS_DIR", "uploads"))
 GAMES_DIR = Path(os.environ.get("GAMES_DIR", "games"))
 GAMES_JSON = Path(os.environ.get("GAMES_JSON", "site/games.json"))
 MB = 1024 * 1024
-MAX_FILE = int(os.environ.get("MAX_FILE_MB", "20")) * MB
-MAX_TOTAL = int(os.environ.get("MAX_TOTAL_MB", "50")) * MB
-MAX_FILES = int(os.environ.get("MAX_FILES", "300"))
+MAX_FILE = int(os.environ.get("MAX_FILE_MB", "10")) * MB
+MAX_TOTAL = int(os.environ.get("MAX_TOTAL_MB", "20")) * MB
+MAX_FILES = int(os.environ.get("MAX_FILES", "100"))
 
 ALLOWED_EXT = {
     ".html", ".htm", ".js", ".mjs", ".css", ".json", ".txt", ".md",
