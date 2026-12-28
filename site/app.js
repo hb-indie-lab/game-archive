@@ -12,7 +12,7 @@ async function main() {
     const p = document.createElement("p");
     // textContent 사용: games.json 내용이 HTML로 해석되지 않게
     h3.textContent = game.title;
-    p.textContent = `${game.author} · ${game.description}`;
+    p.textContent = `${game.maker} · ${game.description}`;
     li.append(h3, p);
     li.addEventListener("click", () => play(game));
     list.append(li);
