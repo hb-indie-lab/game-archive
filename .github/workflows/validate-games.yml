@@ -1,0 +1,33 @@
+# ADR-003 "첫 게임 잼 전 검토" 항목: PR에서 목록 JSON과 게임 폴더를 자동 검사한다.
+# 업로드 Action이 커밋한 결과도 upload-game.yml 안에서 같은 검사를 거친다
+# (GITHUB_TOKEN으로 push한 커밋은 다른 워크플로를 다시 실행하지 않기 때문).
+name: Validate games list
+
+on:
+  pull_request:
+    paths:
+      - "site/**"
+      - "games/**"
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "games/**"
+
+permissions:
+  contents: read
+
+env:
+  GAMES_DIR: games
+  GAMES_JSON: site/games.json
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 -I scripts/validate_games_json.py
