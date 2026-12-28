@@ -1,0 +1,64 @@
+# ADR-005 1단계: uploads/ 에 올린 게임 zip을 검증해 games/<id>/ 와 목록 JSON에 등록한다.
+# main이 아닌 브랜치에서만 동작한다 (GitHub 웹 업로드 때 "새 브랜치 만들고 PR 시작" 선택).
+# 결과는 같은 브랜치에 커밋되어 그 PR에 그대로 들어간다. 병합은 운영자가 미리보기 확인 후 직접 (ADR-003).
+name: Process game upload
+
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - "uploads/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: upload-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  UPLOADS_DIR: uploads
+  GAMES_DIR: games
+  GAMES_JSON: site/games.json
+  MAX_FILE_MB: "20"
+  MAX_TOTAL_MB: "50"
+  MAX_FILES: "300"
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate and unpack uploads
+        id: unpack
+        # 실패한 zip이 있어도 통과한 게임은 커밋하고, 마지막 단계에서 실패로 표시한다
+        run: python3 -I scripts/process_upload.py || echo "failed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Validate games list
+        run: python3 -I scripts/validate_games_json.py
+
+      - name: Commit result to this branch
+        env:
+          GAME_IDS: ${{ steps.unpack.outputs.ids }}
+        run: |
+          if [ -z "$GAME_IDS" ]; then
+            echo "추가된 게임 없음"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- "$UPLOADS_DIR" "$GAMES_DIR" "$GAMES_JSON"
+          git commit -m "feat(games): ${GAME_IDS} 추가"
+          git push
+
+      - name: Report failed uploads
+        if: steps.unpack.outputs.failed == 'true'
+        run: |
+          echo "검증에 실패한 zip이 uploads/에 남아 있음. 실행 요약(Summary)에서 이유 확인"
+          exit 1
