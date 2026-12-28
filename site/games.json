@@ -10,5 +10,13 @@
     "title": "학식 쌓기",
     "maker": "이상현",
     "description": "반찬을 쌓는 B급 게임. 맵 3종과 숨겨진 칭호"
+  },
+  {
+    "id": "upload-test",
+    "title": "업로드 테스트",
+    "description": "업로드 Action 동작 확인용 (병합하지 않음)",
+    "maker": "운영진",
+    "duration": "1일",
+    "uploaded": "2026-12-28"
   }
 ]

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>내 게임</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; overflow: hidden; touch-action: none; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ===== 1. 설정: 여기 숫자를 바꿔 보세요 =====
+const GAME_KEY = "my-game";   // 최고 점수 저장 이름 (게임마다 다르게)
+const TARGET_SIZE = 60;       // 목표물 크기
+const START_SPEED = 2;        // 처음 속도
+const TIME_LIMIT = 30;        // 한 판 시간(초)
+
+// ===== 2. 화면 크기 맞추기 =====
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resize);
+resize();
+
+// ===== 3. 최고 점수 저장 (실패해도 게임은 계속) =====
+function loadBest() {
+  try { return Number(localStorage.getItem(GAME_KEY + "-best")) || 0; } catch (e) { return 0; }
+}
+function saveBest(v) {
+  try { localStorage.setItem(GAME_KEY + "-best", String(v)); } catch (e) { /* 저장 안 돼도 괜찮음 */ }
+}
+
+// ===== 4. 게임 상태 =====
+let state = "ready";          // ready → playing → over
+let score = 0;
+let best = loadBest();
+let timeLeft = TIME_LIMIT;
+let target = { x: 100, y: 100, dx: START_SPEED, dy: START_SPEED };
+
+function startGame() {
+  state = "playing";
+  score = 0;
+  timeLeft = TIME_LIMIT;
+  target = { x: canvas.width / 2, y: canvas.height / 2, dx: START_SPEED, dy: START_SPEED };
+}
+
+// ===== 5. 입력: 마우스 클릭과 터치를 한 번에 처리 =====
+canvas.addEventListener("pointerdown", (e) => {
+  if (state !== "playing") { startGame(); return; }
+  const hit = Math.hypot(e.clientX - target.x, e.clientY - target.y) < TARGET_SIZE;
+  if (hit) {
+    score += 1;
+    target.dx *= 1.1;           // 맞힐수록 빨라짐
+    target.dy *= 1.1;
+  }
+});
+
+// ===== 6. 매 프레임 계산 =====
+let last = performance.now();
+function update(now) {
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  if (state === "playing") {
+    target.x += target.dx * 60 * dt;
+    target.y += target.dy * 60 * dt;
+    if (target.x < TARGET_SIZE / 2 || target.x > canvas.width - TARGET_SIZE / 2) target.dx *= -1;
+    if (target.y < TARGET_SIZE / 2 || target.y > canvas.height - TARGET_SIZE / 2) target.dy *= -1;
+    timeLeft -= dt;
+    if (timeLeft <= 0) {
+      state = "over";
+      if (score > best) { best = score; saveBest(best); }
+    }
+  }
+  draw();
+  requestAnimationFrame(update);
+}
+
+// ===== 7. 그리기 =====
+function text(msg, y, size) {
+  ctx.fillStyle = "#fff";
+  ctx.font = size + "px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(msg, canvas.width / 2, y);
+}
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (state === "ready") {
+    text("움직이는 원을 눌러 보세요", canvas.height / 2 - 20, 28);
+    text("화면을 누르면 시작", canvas.height / 2 + 30, 20);
+    return;
+  }
+  ctx.fillStyle = "#4a7";
+  ctx.beginPath();
+  ctx.arc(target.x, target.y, TARGET_SIZE / 2, 0, Math.PI * 2);
+  ctx.fill();
+  text("점수 " + score + "   남은 시간 " + Math.ceil(Math.max(timeLeft, 0)), 40, 22);
+  if (state === "over") {
+    text("끝! 점수 " + score, canvas.height / 2 - 20, 32);
+    text("최고 점수 " + best + "  ·  눌러서 다시 하기", canvas.height / 2 + 30, 20);
+  }
+}
+
+requestAnimationFrame(update);
+</script>
+</body>
+</html>
