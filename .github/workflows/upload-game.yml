@@ -20,9 +20,9 @@ env:
   UPLOADS_DIR: uploads
   GAMES_DIR: games
   GAMES_JSON: site/games.json
-  MAX_FILE_MB: "20"
-  MAX_TOTAL_MB: "50"
-  MAX_FILES: "300"
+  MAX_FILE_MB: "10"
+  MAX_TOTAL_MB: "20"
+  MAX_FILES: "100"
 
 jobs:
   process:
